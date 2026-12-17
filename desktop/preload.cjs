@@ -27,5 +27,6 @@ contextBridge.exposeInMainWorld("nexoDesktop", {
   openDownload: (id) => ipcRenderer.invoke("nexo:open-download", id),
   setSearchEngine: (engine) => ipcRenderer.invoke("nexo:set-search-engine", engine),
   setBounds: (bounds) => ipcRenderer.send("nexo:set-bounds", bounds),
-  onState: (callback) => listen("nexo:state", callback)
+  onState: (callback) => listen("nexo:state", callback),
+  onFocusAddress: (callback) => listen("nexo:focus-address", callback)
 });
