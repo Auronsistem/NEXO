@@ -1,0 +1,20 @@
+{
+  "name": "nexo-browser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NEXO - navegador web y aplicación de escritorio para Windows",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:desktop": "concurrently -k \"npm:dev\" \"npm:desktop\"",
+    "desktop": "wait-on http://localhost:5173 && electron desktop/main.cjs",
+    "build": "vite build",
+    "start:desktop": "electron desktop/main.cjs"
+  },
+  "devDependencies": {
+    "concurrently": "latest",
+    "electron": "latest",
+    "vite": "latest",
+    "wait-on": "latest"
+  }
+}
