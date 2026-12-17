@@ -27,7 +27,7 @@
     "files": ["dist/**/*", "desktop/**/*", "package.json"],
     "win": {
       "target": ["nsis"],
-      "artifactName": "NEXO-Setup-\${version}-\${arch}.\${ext}"
+      "artifactName": "NEXO-Setup-${version}-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
