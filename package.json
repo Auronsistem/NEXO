@@ -1,20 +1,40 @@
 {
   "name": "nexo-browser",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "NEXO - navegador web y aplicación de escritorio para Windows",
+  "description": "NEXO browser for web and Windows",
   "type": "module",
+  "main": "desktop/main.cjs",
+  "engines": {"node": "24.x"},
   "scripts": {
-    "dev": "vite",
-    "dev:desktop": "concurrently -k \"npm:dev\" \"npm:desktop\"",
-    "desktop": "wait-on http://localhost:5173 && electron desktop/main.cjs",
+    "dev": "vite --host 0.0.0.0",
+    "dev:desktop": "node desktop/dev.cjs",
     "build": "vite build",
-    "start:desktop": "electron desktop/main.cjs"
+    "start:desktop": "electron desktop/main.cjs",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:win:portable": "npm run build && electron-builder --win portable"
   },
+  "dependencies": {"@supabase/supabase-js": "2.120.1"},
   "devDependencies": {
-    "concurrently": "latest",
-    "electron": "latest",
-    "vite": "latest",
-    "wait-on": "latest"
+    "electron": "45.8.0",
+    "electron-builder": "26.18.0",
+    "vite": "8.4.4"
+  },
+  "build": {
+    "appId": "com.nexo.browser",
+    "productName": "NEXO",
+    "directories": {"output": "release"},
+    "files": ["dist/**/*", "desktop/**/*", "package.json"],
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "NEXO-Setup-\${version}-\${arch}.\${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
