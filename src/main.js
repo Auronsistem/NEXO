@@ -765,8 +765,15 @@ document.addEventListener("keydown", async (event) => {
 });
 
 window.addEventListener("resize", requestPageBounds);
+document.querySelector("#side-panel").addEventListener("transitionend", requestPageBounds);
 
 if (desktop) {
+  window.nexoDesktop.onFocusAddress(() => {
+    const address = document.querySelector("#address");
+    address.focus();
+    address.select();
+  });
+
   window.nexoDesktop.onState((state) => {
     const previousId = lastHistoryId;
     browserState = state;
