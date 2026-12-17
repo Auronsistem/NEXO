@@ -1,0 +1,27 @@
+name: Check NEXO
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  web-build-and-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Check Electron main process syntax
+        run: node --check desktop/main.cjs
+      - name: Check Electron preload syntax
+        run: node --check desktop/preload.cjs
+      - name: Build NEXO Web
+        run: npm run build
