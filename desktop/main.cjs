@@ -242,7 +242,7 @@ function createTab(initialUrl = "", activate = true) {
     if (!isHttpUrl(url)) return;
     tab.url = url;
     tab.title = safeTitle(wc.getTitle()) || url;
-    if (activeTabId === tab.id) recordHistory(tab);
+    recordHistory(tab);
     sendState();
   });
 
@@ -363,7 +363,7 @@ function setupBrowserSession() {
       media: "cámara o micrófono",
       geolocation: "ubicación",
       notifications: "notificaciones",
-      clipboard-read: "portapapeles"
+      "clipboard-read": "portapapeles"
     };
     if (!Object.prototype.hasOwnProperty.call(labels, permission)) {
       callback(false);
