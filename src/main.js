@@ -166,10 +166,12 @@ function renderTabs() {
 function renderFavorites() {
   const target = document.querySelector("#favorites");
   const items = (browserState.bookmarks || []).slice(0, 7);
-  target.innerHTML = items.map((item) =>
-    '<button class="favorite" data-action="open-url" data-url="' + escapeHtml(item.url) + '" title="' + escapeHtml(item.title || item.url) + '">' +
-    '<span class="favorite-dot">★</span><span>' + escapeHtml(item.title || new URL(item.url).hostname) + '</span></button>'
-  ).join("");
+  target.innerHTML = items.map((item) => {
+    let fallbackTitle = item.url;
+    try { fallbackTitle = new URL(item.url).hostname; } catch {}
+    return '<button class="favorite" data-action="open-url" data-url="' + escapeHtml(item.url) + '" title="' + escapeHtml(item.title || item.url) + '">' +
+      '<span class="favorite-dot">★</span><span>' + escapeHtml(item.title || fallbackTitle) + '</span></button>';
+  }).join("");
   target.hidden = items.length === 0;
 }
 
@@ -178,9 +180,12 @@ function renderMain() {
   document.querySelector("#address").value = tab && tab.url ? tab.url : "";
   document.querySelector("#back").disabled = !desktop || !tab || !tab.canGoBack;
   document.querySelector("#forward").disabled = !desktop || !tab || !tab.canGoForward;
-  document.querySelector("#bookmark-current").classList.toggle("saved", Boolean(tab && tab.bookmarked));
-  document.querySelector("#bookmark-current").textContent = tab && tab.bookmarked ? "★" : "☆";
-  document.querySelector("#home-screen").hidden = Boolean(tab && tab.url);
+  const isBookmarked = desktop
+    ? Boolean(tab && tab.bookmarked)
+    : Boolean(tab && browserState.bookmarks.some((item) => item.url === tab.url));
+  document.querySelector("#bookmark-current").classList.toggle("saved", isBookmarked);
+  document.querySelector("#bookmark-current").textContent = isBookmarked ? "★" : "☆";
+  document.querySelector("#home-screen").hidden = desktop && Boolean(tab && tab.url);
   document.querySelector("#mode-note").textContent = desktop
     ? "NEXO Desktop · Chromium activo"
     : "NEXO Web · abre sitios en pestañas del navegador";
@@ -317,6 +322,7 @@ async function navigate(raw) {
       tab.loading = false;
       recordWebHistory(target);
       window.open(target, "_blank", "noopener,noreferrer");
+      renderMain();
       showToast("NEXO Web abre la página en una pestaña nueva. Para navegar dentro de NEXO usa la versión Windows.");
     }
   }
@@ -681,6 +687,14 @@ document.addEventListener("click", async (event) => {
     else if (action === "forward" && desktop) await window.nexoDesktop.goForward();
     else if (action === "reload" && desktop) await window.nexoDesktop.reload();
     else if (action === "home" && desktop) await window.nexoDesktop.home();
+    else if (action === "home" && !desktop) {
+      const tab = activeTab();
+      if (tab) {
+        tab.url = "";
+        tab.title = "Nueva pestaña";
+      }
+      renderMain();
+    }
     else if (action === "bookmark") await toggleCurrentBookmark();
     else if (action === "open-url") await navigate(actionButton.dataset.url);
     else if (action === "open-panel") setPanel(actionButton.dataset.panel);
