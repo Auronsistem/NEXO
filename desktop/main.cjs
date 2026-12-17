@@ -131,6 +131,26 @@ function sendState() {
   }
 }
 
+function toggleBookmarkForTab(tab) {
+  if (!tab || !isHttpUrl(tab.url)) return false;
+  const existing = store.bookmarks.find((entry) => entry.url === tab.url);
+  if (existing) {
+    store.bookmarks = store.bookmarks.filter((entry) => entry.url !== tab.url);
+    saveStore();
+    sendState();
+    return { saved: false, url: tab.url };
+  }
+  store.bookmarks.unshift({
+    id: randomUUID(),
+    url: tab.url,
+    title: safeTitle(tab.title || tab.url),
+    createdAt: Date.now()
+  });
+  saveStore();
+  sendState();
+  return { saved: true, url: tab.url };
+}
+
 function recordHistory(tab) {
   if (!tab.url || !isHttpUrl(tab.url)) return;
   const entry = {
@@ -206,6 +226,50 @@ function createTab(initialUrl = "", activate = true) {
     const safeUrl = normalizeTarget(url);
     if (safeUrl) createTab(safeUrl, true);
     return { action: "deny" };
+  });
+
+  wc.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    const key = String(input.key || "").toLowerCase();
+    const command = process.platform === "darwin" ? input.meta : input.control;
+
+    if (input.alt && key === "arrowleft") {
+      event.preventDefault();
+      if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+      return;
+    }
+    if (input.alt && key === "arrowright") {
+      event.preventDefault();
+      if (wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+      return;
+    }
+    if (!command) return;
+
+    if (key === "t") {
+      event.preventDefault();
+      createTab("", true);
+    } else if (key === "w") {
+      event.preventDefault();
+      closeTab(tab.id);
+    } else if (key === "l") {
+      event.preventDefault();
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("nexo:focus-address");
+    } else if (key === "r") {
+      event.preventDefault();
+      wc.reload();
+    } else if (key === "d") {
+      event.preventDefault();
+      toggleBookmarkForTab(tab);
+    } else if (key === "tab") {
+      event.preventDefault();
+      const ids = Array.from(tabs.keys());
+      if (ids.length > 1) {
+        const index = ids.indexOf(activeTabId);
+        const offset = input.shift ? -1 : 1;
+        const next = ids[(index + offset + ids.length) % ids.length];
+        switchTab(next);
+      }
+    }
   });
 
   wc.on("will-navigate", (event, url) => {
@@ -476,27 +540,7 @@ function registerIpc() {
     goHome();
     return true;
   });
-  handle("nexo:toggle-bookmark", () => {
-    const tab = activeTab();
-    if (!tab || !isHttpUrl(tab.url)) return false;
-    const existing = store.bookmarks.find((entry) => entry.url === tab.url);
-    if (existing) {
-      store.bookmarks = store.bookmarks.filter((entry) => entry.url !== tab.url);
-      saveStore();
-      sendState();
-      return { saved: false, url: tab.url };
-    }
-
-    store.bookmarks.unshift({
-      id: randomUUID(),
-      url: tab.url,
-      title: safeTitle(tab.title || tab.url),
-      createdAt: Date.now()
-    });
-    saveStore();
-    sendState();
-    return { saved: true, url: tab.url };
-  });
+  handle("nexo:toggle-bookmark", () => toggleBookmarkForTab(activeTab()));
   handle("nexo:set-bookmarks", (items) => {
     if (!Array.isArray(items)) return false;
     const clean = [];
